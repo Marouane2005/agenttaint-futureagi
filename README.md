@@ -1,5 +1,7 @@
 # AgentTaint OpsAgent (`agenttaint-futureagi`)
 
+The full AgentTaint kernel behind this entry is available in [AgentTaint v2](https://github.com/Marouane2005/AgentTaint/tree/v2).
+
 **Crash-resumable enterprise engineering agent secured by AgentTaint provenance enforcement and observed, guarded, and evaluated with Future AGI.**
 
 - **Hackathon:** Future AGI Hacks (Dec 15, 2026 – Jan 7, 2027)
