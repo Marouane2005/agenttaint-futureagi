@@ -1,0 +1,16 @@
+{
+  "name": "agenttaint-futureagi-omega",
+  "private": true,
+  "type": "module",
+  "description": "Omega orchestration for AgentTaint OpsAgent (Future AGI Hacks, Track 01)",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "omega:demo": "node omega/ops_agent.mjs demo",
+    "test:omega": "node --test tests/omega/*.test.mjs"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.17.0"
+  }
+}

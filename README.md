@@ -23,6 +23,7 @@ Enterprise engineering audits—inventorying a repository, scanning for hardcode
 - End-to-end **Future AGI** integration:
   - **Observe (`fi-instrumentation-otel`):** Emits OpenTelemetry spans for runs, steps, checkpoint skips, tool calls, and blocked injections to Future AGI Cloud (`https://api.futureagi.com`) when `FI_API_KEY` and `FI_SECRET_KEY` are set, with a built-in local OTel JSONL exporter fallback so judges can run and inspect traces with zero keys.
   - **Guard (`ai-evaluation` Protect + local defense-in-depth):** Screens tool inputs and final reports for secret/PII leakage and prompt injections (calling Future AGI Protect when keys are present, with deterministic local redaction always active).
+  - **Omega (`@future-agi/omega-core`):** Omega's `runAgent` loop orchestrates the audit through tools that start, stop and resume OpsAgent runs (see below).
   - **Evaluate (`ai-evaluation` Evaluator + local benchmark harness):** Measures task completion accuracy, crash-resume fidelity, prompt-injection block rate, false-positive rate, and file:line citation groundedness on freshly generated unseen repositories.
 
 ---
@@ -50,6 +51,27 @@ Target Repo (any unseen codebase) + Task Spec
  │ (Idempotent)  │      │ (Origin + Policy)│ │ • Evaluate (5 metrics)  │
  └───────────────┘      └─────────────────┘  └─────────────────────────┘
 ```
+
+---
+
+## Omega Integration (Track 01: Best agent for a real job)
+
+Track 01 asks for Omega, Future AGI's open-source framework for long-running agents. `omega/ops_agent.mjs` puts OpsAgent under Omega's `runAgent` loop from `@future-agi/omega-core`:
+
+- Omega owns the agent loop. Its model picks a tool, Omega validates the arguments against the tool schema, runs the tool, feeds the result back, and repeats until the model answers.
+- The tools are `prepare_demo_repo`, `start_audit`, `resume_audit` and `checkpoint_status`. Each one calls the Python OpsAgent CLI, which keeps the SQLite checkpoints and the AgentTaint provenance checks.
+- The model is a scripted Omega `ModelProvider`, so judges can run it with no API key and get the same tool calls every time.
+- The Track 01 test is built in: one Omega run starts an audit and stops it after step 2; a second, separate Omega run resumes the same `run_id` and finishes steps 3 to 5. The checkpoint table shows every step executed exactly once.
+
+```bash
+npm install                          # installs @future-agi/omega-core (Node.js 22.18+)
+npm run omega:demo                   # stop halfway, then resume and finish
+node omega/ops_agent.mjs audit --repo /path/to/any/repo --stop-after-step 3
+node omega/ops_agent.mjs resume --run-id <RUN_ID>
+npm run test:omega                   # 2 Node tests for the Omega stop-and-resume flow
+```
+
+If the Python environment is not `.venv`, point `PYTHON` at it, for example `PYTHON=.venv/bin/python npm run omega:demo`.
 
 ---
 
@@ -114,4 +136,14 @@ export OPENROUTER_MODEL="openrouter/free"        # optional
 In accordance with Future AGI Hacks Fair Play rules, we explicitly disclose all work created before the December 15, 2026 build phase start date:
 
 - **Pre-existing work (before Dec 15, 2026):** The open-source `agenttaint==1.0.2` Python package on PyPI (provenance graph, source labeler, risk classifier, and provenance-aware policy engine).
-- **Built during Future AGI Hacks (after Dec 15, 2026):** Everything in this repository — the 5-step enterprise engineering agent (`agent.py`), SQLite crash-resumable checkpoint and taint-snapshot engine (`checkpoints.py`), OpsAgent firewall adapter (`firewall.py`), Future AGI Observe/Guard/Evaluate integration (`futureagi_integration.py`), OpenRouter synthesis module (`llm.py`), 5-metric evaluation harness (`eval_harness.py`), CLI (`cli.py`), and full pytest test suite (`tests/`).
+- **Built during Future AGI Hacks (after Dec 15, 2026):** Everything in this repository — the 5-step enterprise engineering agent (`agent.py`), SQLite crash-resumable checkpoint and taint-snapshot engine (`checkpoints.py`), OpsAgent firewall adapter (`firewall.py`), Future AGI Observe/Guard/Evaluate integration (`futureagi_integration.py`), OpenRouter synthesis module (`llm.py`), 5-metric evaluation harness (`eval_harness.py`), CLI (`cli.py`), Omega (`@future-agi/omega-core`) stop-and-resume orchestration (`omega/ops_agent.mjs`), and the full Python + Node test suites (`tests/`).
+
+---
+
+## Built on AgentTaint
+
+AgentTaint OpsAgent is powered by **[AgentTaint](https://github.com/Marouane2005/AgentTaint)** — an open-source MCP tool-call firewall on PyPI (`pip install agenttaint`, **2,000+ PyPI downloads**).
+
+- **Main repository:** https://github.com/Marouane2005/AgentTaint
+- **Live interactive demo:** https://agenttaint-demo.onrender.com
+- **Demo video:** [`media/demo.mp4`](media/demo.mp4) (2m32s full walkthrough) and [`media/demo-60s.mp4`](media/demo-60s.mp4) (60s cut)

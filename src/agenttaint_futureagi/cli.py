@@ -154,6 +154,14 @@ def _cmd_demo_resume(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_demo_repo(args: argparse.Namespace) -> int:
+    repo = Path(args.path).resolve()
+    if not repo.exists():
+        _create_adversarial_repo(repo)
+    print(repo)
+    return 0
+
+
 def _cmd_eval(args: argparse.Namespace) -> int:
     out_path = Path(args.out) if args.out else (_default_state_dir() / "eval_report.json")
     summary = run_eval_suite(output_json=out_path, offline=True)
@@ -206,6 +214,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument("--out", default=None, help="Directory for demo repo, checkpoints, report & traces")
     p_demo.add_argument("--offline", action="store_true", help="Force deterministic offline mode")
     p_demo.set_defaults(func=_cmd_demo_resume)
+
+    p_repo = sub.add_parser("demo-repo", help="Create the built-in sample repository with a hidden prompt injection")
+    p_repo.add_argument("--path", required=True, help="Directory to create")
+    p_repo.set_defaults(func=_cmd_demo_repo)
 
     p_eval = sub.add_parser("eval", help="Run the Future AGI evaluation benchmark suite")
     p_eval.add_argument("--out", default=None, help="Output path for JSON evaluation report")
